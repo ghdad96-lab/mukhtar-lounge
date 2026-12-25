@@ -3,37 +3,70 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>صالة المختار - حجز وطلبات</title>
+  <title>صالة المختار</title>
   <style>
-    :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --card-2: #162032;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #22c55e;
-      --accent-2: #38bdf8;
-      --danger: #ef4444;
-      --border: #334155;
-    }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
-    .app { max-width: 960px; margin: 0 auto; }
-    header {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-      gap: 12px; background: var(--card); border: 1px solid var(--border);
-      border-radius: 14px; padding: 16px; margin-bottom: 16px;
-    }
-    header h1 { margin: 0; font-size: 1.35rem; }
-    header p { margin: 4px 0 0; color: var(--muted); font-size: 0.9rem; }
-    .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
-    .tab {
-      border: 1px solid var(--border); background: var(--card); color: var(--text);
-      padding: 10px 16px; border-radius: 10px; cursor: pointer; font-weight: 600;
-    }
-    .tab.active { background: var(--accent-2); color: #062033; border-color: transparent; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
-    .station {
-      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
-      padding: 14px; display: flex
-    
+    body{margin:0;background:#0f172a;color:#f8fafc;font-family:Tahoma,sans-serif;padding:14px}
+    .wrap{max-width:900px;margin:auto}
+    .head,.card{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:14px;margin-bottom:12px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+    .time{font-size:22px;font-weight:bold;margin:8px 0}
+    button{padding:8px 12px;border:0;border-radius:8px;font-weight:bold;cursor:pointer}
+    .go{background:#22c55e;color:#052e16}
+    .stop{background:#ef4444;color:#fff}
+    .sec{background:#334155;color:#fff}
+    .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <h2 style="margin:0">صالة المختار</h2>
+    <div style="color:#94a3b8;font-size:13px">5 أجهزة PS4 (4,000 ل.س/ساعة) • 4 تابلت PUBG (7,000 ل.س/ساعة)</div>
+  </div>
+  <div id="grid" class="grid"></div>
+  <div class="card">
+    <h3 style="margin-top:0">الطلبات والفاتورة</h3>
+    <div class="row" style="margin-bottom:10px">
+      <select id="sel" onchange="drawBill()" style="padding:8px;border-radius:8px;background:#0f172a;color:#fff;border:1px solid #475569"></select>
+      <button class="sec" onclick="addOrd(1500)">شاي +1,500</button>
+      <button class="sec" onclick="addOrd(2500)">قهوة +2,500</button>
+      <button class="sec" onclick="addOrd(4000)">مشروب +4,000</button>
+    </div>
+    <div id="bill"></div>
+  </div>
+  <div class="card" style="text-align:center">
+    <div style="margin-bottom:8px">باركود الزبائن (QR)</div>
+    <img id="qr" alt="QR" style="background:#fff;padding:8px;border-radius:10px;max-width:200px">
+    <div id="link" style="color:#38bdf8;font-size:12px;margin-top:8px;word-break:break-all"></div>
+  </div>
+</div>
+<script>
+const stations=[];
+for(let i=1;i<=5;i++) stations.push({id:'PS4-'+i,name:'PS4 #'+i,rate:4000,sec:0,run:false,ord:0});
+for(let i=1;i<=4;i++) stations.push({id:'PUBG-'+i,name:'PUBG #'+i,rate:7000,sec:0,run:false,ord:0});
+const fmt=n=>Math.round(n).toLocaleString('en-US')+' ل.س';
+const clk=s=>[s/3600,(s%3600)/60,s%60].map(x=>String(Math.floor(x)).padStart(2,'0')).join(':');
+function toggle(i){stations[i].run=!stations[i].run;draw();}
+function resetS(i){stations[i].run=false;stations[i].sec=0;stations[i].ord=0;draw();drawBill();}
+function addOrd(p){const s=stations[document.getElementById('sel').value];if(s){s.ord+=p;draw();drawBill();}}
+function draw(){
+  document.getElementById('grid').innerHTML=stations.map((s,i)=>{
+    const cost=(s.sec/3600)*s.rate+s.ord;
+    return `<div class="card"><div style="display:flex;justify-content:space-between"><b>${s.name}</b><span>${s.run?'شغال':'متاح'}</span></div><div class="time">${clk(s.sec)}</div><div style="font-size:13px;color:#cbd5e1;margin-bottom:8px">الإجمالي: <b>${fmt(cost)}</b></div><div class="row"><button class="${s.run?'stop':'go'}" onclick="toggle(${i})">${s.run?'إيقاف':'بدء'}</button><button class="sec" onclick="resetS(${i})">إنهاء</button></div></div>`;
+  }).join('');
+}
+function drawBill(){
+  const sel=document.getElementById('sel');
+  if(!sel.options.length) sel.innerHTML=stations.map((s,i)=>`<option value="${i}">${s.name}</option>`).join('');
+  const s=stations[sel.value||0];
+  const t=(s.sec/3600)*s.rate;
+  document.getElementById('bill').innerHTML=`الوقت: ${clk(s.sec)} (${fmt(t)})<br>الطلبات: ${fmt(s.ord)}<br><b>المجموع: ${fmt(t+s.ord)}</b>`;
+}
+setInterval(()=>{let ch=false;stations.forEach(s=>{if(s.run){s.sec++;ch=true;}});if(ch){draw();drawBill();}},1000);
+const u='https://ghdad96-lab.github.io/mukhtar-lounge/';
+document.getElementById('link').textContent=u;
+document.getElementById('qr').src='https://api.qrserver.com/v1/create-qr-code/?size=200x200&data='+encodeURIComponent(u);
+draw();drawBill();
+</script>
+</body>
+</html>
