@@ -5,68 +5,264 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>صالة المختار</title>
   <style>
-    body{margin:0;background:#0f172a;color:#f8fafc;font-family:Tahoma,sans-serif;padding:14px}
-    .wrap{max-width:900px;margin:auto}
-    .head,.card{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:14px;margin-bottom:12px}
-    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
-    .time{font-size:22px;font-weight:bold;margin:8px 0}
-    button{padding:8px 12px;border:0;border-radius:8px;font-weight:bold;cursor:pointer}
-    .go{background:#22c55e;color:#052e16}
-    .stop{background:#ef4444;color:#fff}
-    .sec{background:#334155;color:#fff}
+    :root{--bg:#0b1220;--card:#131d33;--line:#263554;--txt:#f8fafc;--mut:#94a3b8;--ok:#22c55e;--bad:#ef4444;--acc:#38bdf8}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--txt);font-family:Tahoma,sans-serif;padding:14px}
+    .wrap{max-width:980px;margin:auto}
+    .top{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+    .tabs{display:flex;gap:8px;flex-wrap:wrap}
+    button,select,input{font-family:inherit}
+    button{padding:9px 13px;border:0;border-radius:10px;font-weight:bold;cursor:pointer}
+    .btn-ok{background:var(--ok);color:#052e16}
+    .btn-bad{background:var(--bad);color:#fff}
+    .btn-sec{background:#1e293b;color:var(--txt);border:1px solid var(--line)}
+    .btn-acc{background:var(--acc);color:#062033}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-bottom:14px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+    .badge{font-size:12px;padding:3px 9px;border-radius:999px;background:#1e293b;color:var(--mut)}
+    .badge.on{background:rgba(34,197,94,.18);color:#86efac}
+    .clk{font-size:24px;font-weight:bold;margin:10px 0;direction:ltr;text-align:right}
+    .mut{color:var(--mut);font-size:13px}
     .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .lock-box{max-width:380px;margin:40px auto;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;text-align:center}
+    input,select{padding:10px;border-radius:10px;background:#0b1220;color:var(--txt);border:1px solid var(--line)}
+    .req-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px;border:1px solid var(--line);border-radius:10px;margin-top:8px;background:#0b1220}
+    .qr-box{text-align:center}
+    .qr-box img{background:#fff;padding:10px;border-radius:12px;max-width:210px;margin:10px auto;display:block}
+    .hide{display:none}
   </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="head">
-    <h2 style="margin:0">صالة المختار</h2>
-    <div style="color:#94a3b8;font-size:13px">5 أجهزة PS4 (4,000 ل.س/ساعة) • 4 تابلت PUBG (7,000 ل.س/ساعة)</div>
-  </div>
-  <div id="grid" class="grid"></div>
-  <div class="card">
-    <h3 style="margin-top:0">الطلبات والفاتورة</h3>
-    <div class="row" style="margin-bottom:10px">
-      <select id="sel" onchange="drawBill()" style="padding:8px;border-radius:8px;background:#0f172a;color:#fff;border:1px solid #475569"></select>
-      <button class="sec" onclick="addOrd(1500)">شاي +1,500</button>
-      <button class="sec" onclick="addOrd(2500)">قهوة +2,500</button>
-      <button class="sec" onclick="addOrd(4000)">مشروب +4,000</button>
+  <div id="lockScreen" class="lock-box">
+    <h2 style="margin:0 0 6px">🔒 قفل الكاشير — صالة المختار</h2>
+    <div class="mut" style="margin-bottom:14px">أدخل رمز الكاشير (الافتراضي: 1234) أو افتح منيو الزبائن</div>
+    <input id="pinInput" type="password" inputmode="numeric" placeholder="رمز الكاشير" style="width:100%;text-align:center;font-size:18px;margin-bottom:10px" />
+    <div class="row" style="justify-content:center">
+      <button class="btn-ok" style="flex:1" onclick="unlockCashier()">دخول الكاشير</button>
+      <button class="btn-sec" onclick="openGuestView()">واجهة الزبون</button>
     </div>
-    <div id="bill"></div>
+    <div id="lockMsg" style="color:#fca5a5;font-size:13px;margin-top:10px"></div>
   </div>
-  <div class="card" style="text-align:center">
-    <div style="margin-bottom:8px">باركود الزبائن (QR)</div>
-    <img id="qr" alt="QR" style="background:#fff;padding:8px;border-radius:10px;max-width:200px">
-    <div id="link" style="color:#38bdf8;font-size:12px;margin-top:8px;word-break:break-all"></div>
+
+  <div id="appScreen" class="hide">
+    <div class="top">
+      <div>
+        <h2 style="margin:0">صالة المختار</h2>
+        <div class="mut">5 أجهزة PS4 (4,000 ل.س/ساعة) • 4 تابلت PUBG (7,000 ل.س/ساعة)</div>
+      </div>
+      <div id="cashierTabs" class="tabs">
+        <button class="btn-acc" onclick="showTab('stations')">الأجهزة</button>
+        <button class="btn-sec" onclick="showTab('orders')">الطلبات والفاتورة</button>
+        <button class="btn-sec" onclick="showTab('qr')">الباركود والقفل</button>
+        <button class="btn-bad" onclick="lockCashier()">قفل 🔒</button>
+      </div>
+      <div id="guestBadge" class="row hide">
+        <span class="badge on">وضع الزبون</span>
+        <button class="btn-sec" onclick="backToLock()">دخول الكاشير</button>
+      </div>
+    </div>
+
+    <div id="tab-stations">
+      <div id="grid" class="grid"></div>
+    </div>
+
+    <div id="tab-orders" class="hide">
+      <div class="card">
+        <h3 style="margin-top:0">إضافة طلب وفاتورة جهاز</h3>
+        <div class="row" style="margin-bottom:12px">
+          <select id="selStation" onchange="renderBill()"></select>
+          <button class="btn-sec" onclick="addOrder(1500,'شاي')">شاي +1,500</button>
+          <button class="btn-sec" onclick="addOrder(2500,'قهوة')">قهوة +2,500</button>
+          <button class="btn-sec" onclick="addOrder(4000,'مشروب')">مشروب +4,000</button>
+          <button class="btn-bad" onclick="clearOrders()">تصفير الطلبات</button>
+        </div>
+        <div id="billBox"></div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">طلبات الزبائن الواردة (على هذا الجهاز)</h3>
+        <div id="guestRequests" class="mut">لا توجد طلبات واردة حالياً.</div>
+      </div>
+    </div>
+
+    <div id="tab-qr" class="hide">
+      <div class="card qr-box">
+        <h3 style="margin-top:0">باركود طلبات الزبائن</h3>
+        <div class="mut">يفتح للزبون صفحة طلبات بسيطة بدون التحكم بالعدادات</div>
+        <img id="qrImg" alt="QR" />
+        <div id="guestLink" class="mut" style="word-break:break-all"></div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">تغيير رمز قفل الكاشير</h3>
+        <div class="row">
+          <input id="newPin" type="password" inputmode="numeric" placeholder="رمز جديد" />
+          <button class="btn-ok" onclick="savePin()">حفظ الرمز</button>
+        </div>
+        <div id="pinSaved" class="mut" style="margin-top:8px"></div>
+      </div>
+    </div>
+
+    <div id="guestPanel" class="card hide">
+      <h3 style="margin-top:0">اطلب من الكاشير</h3>
+      <div class="row" style="margin-bottom:12px">
+        <select id="guestStation"></select>
+        <button class="btn-acc" onclick="sendGuestReq('شاي',1500)">شاي (1,500)</button>
+        <button class="btn-acc" onclick="sendGuestReq('قهوة',2500)">قهوة (2,500)</button>
+        <button class="btn-acc" onclick="sendGuestReq('مشروب',4000)">مشروب (4,000)</button>
+        <button class="btn-sec" onclick="sendGuestReq('نداء كاشير',0)">نداء كاشير</button>
+      </div>
+      <div id="guestSent" style="color:#86efac;font-size:13px"></div>
+    </div>
   </div>
 </div>
+
 <script>
-const stations=[];
-for(let i=1;i<=5;i++) stations.push({id:'PS4-'+i,name:'PS4 #'+i,rate:4000,sec:0,run:false,ord:0});
-for(let i=1;i<=4;i++) stations.push({id:'PUBG-'+i,name:'PUBG #'+i,rate:7000,sec:0,run:false,ord:0});
+const KEY='mukhtar_lounge_v2';
+const defaultState=()=>{
+  const s=[];
+  for(let i=1;i<=5;i++) s.push({id:'PS4-'+i,name:'PS4 #'+i,rate:4000,sec:0,run:false,ord:0,items:[]});
+  for(let i=1;i<=4;i++) s.push({id:'PUBG-'+i,name:'PUBG #'+i,rate:7000,sec:0,run:false,ord:0,items:[]});
+  return {pin:'1234',stations:s,requests:[]};
+};
+let state=loadState();
+let isGuest=false;
+
+function loadState(){
+  try{
+    const raw=localStorage.getItem(KEY);
+    if(!raw) return defaultState();
+    const p=JSON.parse(raw);
+    if(!p.stations||!p.stations.length) return defaultState();
+    return Object.assign(defaultState(),p);
+  }catch(e){return defaultState();}
+}
+function saveState(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
 const fmt=n=>Math.round(n).toLocaleString('en-US')+' ل.س';
 const clk=s=>[s/3600,(s%3600)/60,s%60].map(x=>String(Math.floor(x)).padStart(2,'0')).join(':');
-function toggle(i){stations[i].run=!stations[i].run;draw();}
-function resetS(i){stations[i].run=false;stations[i].sec=0;stations[i].ord=0;draw();drawBill();}
-function addOrd(p){const s=stations[document.getElementById('sel').value];if(s){s.ord+=p;draw();drawBill();}}
-function draw(){
-  document.getElementById('grid').innerHTML=stations.map((s,i)=>{
-    const cost=(s.sec/3600)*s.rate+s.ord;
-    return `<div class="card"><div style="display:flex;justify-content:space-between"><b>${s.name}</b><span>${s.run?'شغال':'متاح'}</span></div><div class="time">${clk(s.sec)}</div><div style="font-size:13px;color:#cbd5e1;margin-bottom:8px">الإجمالي: <b>${fmt(cost)}</b></div><div class="row"><button class="${s.run?'stop':'go'}" onclick="toggle(${i})">${s.run?'إيقاف':'بدء'}</button><button class="sec" onclick="resetS(${i})">إنهاء</button></div></div>`;
+
+function unlockCashier(){
+  const v=(document.getElementById('pinInput').value||'').trim();
+  if(v===state.pin){
+    isGuest=false;
+    document.getElementById('lockScreen').classList.add('hide');
+    document.getElementById('appScreen').classList.remove('hide');
+    document.getElementById('cashierTabs').classList.remove('hide');
+    document.getElementById('guestBadge').classList.add('hide');
+    document.getElementById('guestPanel').classList.add('hide');
+    showTab('stations');
+  }else{
+    document.getElementById('lockMsg').textContent='الرمز غير صحيح (الافتراضي 1234)';
+  }
+}
+function lockCashier(){
+  document.getElementById('pinInput').value='';
+  document.getElementById('lockMsg').textContent='';
+  document.getElementById('appScreen').classList.add('hide');
+  document.getElementById('lockScreen').classList.remove('hide');
+}
+function openGuestView(){
+  isGuest=true;
+  document.getElementById('lockScreen').classList.add('hide');
+  document.getElementById('appScreen').classList.remove('hide');
+  document.getElementById('cashierTabs').classList.add('hide');
+  document.getElementById('guestBadge').classList.remove('hide');
+  ['tab-stations','tab-orders','tab-qr'].forEach(id=>document.getElementById(id).classList.add('hide'));
+  document.getElementById('guestPanel').classList.remove('hide');
+  fillGuestSelect();
+}
+function backToLock(){lockCashier();}
+
+function showTab(name){
+  if(isGuest) return;
+  ['stations','orders','qr'].forEach(t=>document.getElementById('tab-'+t).classList.toggle('hide',t!==name));
+  renderAll();
+}
+function toggleRun(i){state.stations[i].run=!state.stations[i].run;saveState();renderStations();}
+function finishStation(i){
+  const s=state.stations[i];
+  s.run=false;s.sec=0;s.ord=0;s.items=[];
+  saveState();renderAll();
+}
+function addOrder(price,label){
+  const idx=Number(document.getElementById('selStation').value||0);
+  const s=state.stations[idx];
+  s.ord+=price; s.items.push(label);
+  saveState();renderAll();
+}
+function clearOrders(){
+  const idx=Number(document.getElementById('selStation').value||0);
+  state.stations[idx].ord=0; state.stations[idx].items=[];
+  saveState();renderAll();
+}
+function savePin(){
+  const v=(document.getElementById('newPin').value||'').trim();
+  if(v.length<3){document.getElementById('pinSaved').textContent='اكتب 3 أرقام على الأقل.';return;}
+  state.pin=v; saveState();
+  document.getElementById('newPin').value='';
+  document.getElementById('pinSaved').textContent='تم حفظ رمز الكاشير الجديد.';
+}
+function fillGuestSelect(){
+  document.getElementById('guestStation').innerHTML=state.stations.map((s,i)=>`<option value="${i}">${s.name}</option>`).join('');
+}
+function sendGuestReq(label,price){
+  const idx=Number(document.getElementById('guestStation').value||0);
+  const s=state.stations[idx];
+  state.requests.unshift({id:Date.now(),stationIdx:idx,stationName:s.name,label,price,time:new Date().toLocaleTimeString('ar-EG')});
+  saveState();
+  document.getElementById('guestSent').textContent='تم إرسال طلبك ('+label+') إلى الكاشير.';
+}
+function acceptReq(reqId){
+  const r=state.requests.find(x=>x.id===reqId);
+  if(!r) return;
+  const s=state.stations[r.stationIdx];
+  if(s && r.price>0){s.ord+=r.price;s.items.push(r.label);}
+  state.requests=state.requests.filter(x=>x.id!==reqId);
+  saveState();renderAll();
+}
+function renderStations(){
+  document.getElementById('grid').innerHTML=state.stations.map((s,i)=>{
+    const total=(s.sec/3600)*s.rate+s.ord;
+    return `<div class="card">
+      <div class="row" style="justify-content:space-between"><b>${s.name}</b><span class="badge ${s.run?'on':''}">${s.run?'شغال':'متاح'}</span></div>
+      <div class="clk">${clk(s.sec)}</div>
+      <div class="mut">الطلبات: ${fmt(s.ord)} • الإجمالي: <b style="color:#fff">${fmt(total)}</b></div>
+      <div class="row" style="margin-top:10px">
+        <button class="${s.run?'btn-bad':'btn-ok'}" onclick="toggleRun(${i})">${s.run?'إيقاف':'بدء'}</button>
+        <button class="btn-sec" onclick="finishStation(${i})">إنهاء</button>
+      </div>
+    </div>`;
   }).join('');
 }
-function drawBill(){
-  const sel=document.getElementById('sel');
-  if(!sel.options.length) sel.innerHTML=stations.map((s,i)=>`<option value="${i}">${s.name}</option>`).join('');
-  const s=stations[sel.value||0];
-  const t=(s.sec/3600)*s.rate;
-  document.getElementById('bill').innerHTML=`الوقت: ${clk(s.sec)} (${fmt(t)})<br>الطلبات: ${fmt(s.ord)}<br><b>المجموع: ${fmt(t+s.ord)}</b>`;
+function renderBill(){
+  const sel=document.getElementById('selStation');
+  const cur=sel.value||'0';
+  sel.innerHTML=state.stations.map((s,i)=>`<option value="${i}">${s.name}</option>`).join('');
+  sel.value=cur;
+  const s=state.stations[Number(sel.value||0)];
+  const timeCost=(s.sec/3600)*s.rate;
+  document.getElementById('billBox').innerHTML=`الوقت: ${clk(s.sec)} (${fmt(timeCost)})<br>الطلبات: ${fmt(s.ord)} ${s.items.length?'('+s.items.join('، ')+')':''}<br><b style="font-size:17px">المجموع: ${fmt(timeCost+s.ord)}</b>`;
 }
-setInterval(()=>{let ch=false;stations.forEach(s=>{if(s.run){s.sec++;ch=true;}});if(ch){draw();drawBill();}},1000);
-const u='https://ghdad96-lab.github.io/mukhtar-lounge/';
-document.getElementById('link').textContent=u;
-document.getElementById('qr').src='https://api.qrserver.com/v1/create-qr-code/?size=200x200&data='+encodeURIComponent(u);
-draw();drawBill();
+function renderRequests(){
+  const box=document.getElementById('guestRequests');
+  if(!state.requests.length){box.innerHTML='لا توجد طلبات واردة حالياً.';return;}
+  box.innerHTML=state.requests.map(r=>`<div class="req-item"><div><b>${r.stationName}</b> — ${r.label} (${fmt(r.price)}) <span class="mut">${r.time}</span></div><button class="btn-ok" onclick="acceptReq(${r.id})">اعتماد</button></div>`).join('');
+}
+function renderAll(){renderStations();renderBill();renderRequests();}
+
+setInterval(()=>{
+  let changed=false;
+  state.stations.forEach(s=>{if(s.run){s.sec++;changed=true;}});
+  if(changed){saveState();if(!isGuest){renderStations();renderBill();}}
+},1000);
+
+const baseUrl=location.origin+location.pathname;
+const guestUrl=baseUrl+'?guest=1';
+document.getElementById('guestLink').textContent=guestUrl;
+document.getElementById('qrImg').src='https://api.qrserver.com/v1/create-qr-code/?size=220x220&data='+encodeURIComponent(guestUrl);
+
+if(new URLSearchParams(location.search).get('guest')==='1'){
+  openGuestView();
+}
 </script>
 </body>
 </html>
